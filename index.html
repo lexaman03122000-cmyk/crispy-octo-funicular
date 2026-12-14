@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Проверь себя — История локомотивов</title>
+  <style>
+    :root {
+      --bg: #f7f6f3;
+      --card: #f5f1ea;
+      --text: #1a1a1a;
+      --muted: #5c6570;
+      --accent: #a9442e;
+      --accent-hover: #8c3826;
+      --border: #d9dde3;
+      --ok: #1f7a4c;
+      --bad: #a9442e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 40px 20px 60px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      margin: 0 0 28px;
+      font-size: 1rem;
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+    .tab {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 10px 22px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-family: inherit;
+    }
+    .tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Cards */
+    .card-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: box-shadow .2s;
+    }
+    .card-box:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+    .card-box .front, .card-box .back {
+      font-size: 1.25rem;
+      max-width: 90%;
+    }
+    .card-box .back { display: none; color: var(--muted); font-size: 1.1rem; }
+    .card-box.on .front { display: none; }
+    .card-box.on .back { display: block; }
+    .hint {
+      text-align: center;
+      color: var(--muted);
+      font-size: .95rem;
+      margin: 14px 0 20px;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .nav .cnt {
+      color: var(--muted);
+      min-width: 60px;
+      text-align: center;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: .95rem;
+      font-family: inherit;
+    }
+    .btn:disabled {
+      opacity: .45;
+      cursor: default;
+    }
+    .btn.main {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.main:hover:not(:disabled) { background: var(--accent-hover); }
+    .shuf { margin-top: 14px; }
+
+    /* Quiz */
+    .bar {
+      height: 6px;
+      background: #e6e2db;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .bar i {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      width: 0;
+      transition: width .25s;
+    }
+    .q-title {
+      font-size: 1.2rem;
+      margin: 0 0 18px;
+      text-align: center;
+    }
+    .opts { display: grid; gap: 10px; }
+    .opt {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px 16px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 1rem;
+      font-family: inherit;
+      transition: border-color .15s, background .15s;
+    }
+    .opt:hover:not(:disabled) { border-color: #b0b6bf; }
+    .opt.correct {
+      border-color: var(--ok);
+      background: #eaf6ef;
+      color: var(--ok);
+    }
+    .opt.wrong {
+      border-color: var(--bad);
+      background: #f8ecea;
+      color: var(--bad);
+    }
+    .opt:disabled { cursor: default; }
+    .explain {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #fff;
+      border-left: 3px solid var(--accent);
+      color: var(--muted);
+      font-size: .95rem;
+      display: none;
+    }
+    .explain.show { display: block; }
+    .next-wrap {
+      margin-top: 20px;
+      text-align: center;
+      display: none;
+    }
+    .next-wrap.show { display: block; }
+    .res {
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 20px 0 10px;
+    }
+    .res-msg {
+      text-align: center;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Проверь себя</h1>
+    <p class="subtitle">Повтори главное из лонгрида: сначала карточки, потом тест.</p>
+
+    <div class="tabs">
+      <button class="tab active" id="tab-cards" type="button">Карточки</button>
+      <button class="tab" id="tab-test" type="button">Тест</button>
+    </div>
+
+    <!-- CARDS -->
+    <div class="panel active" id="panel-cards">
+      <div class="card-box" id="card" tabindex="0" role="button" aria-label="Перевернуть карточку">
+        <div class="front" id="card-front"></div>
+        <div class="back" id="card-back"></div>
+      </div>
+      <p class="hint">Нажми на карточку, чтобы увидеть ответ.</p>
+      <div class="nav">
+        <button class="btn" id="prev" type="button">← Назад</button>
+        <span class="cnt" id="cnt">1 / 12</span>
+        <button class="btn" id="next" type="button">Дальше →</button>
+      </div>
+      <div class="shuf">
+        <button class="btn" id="shuf" type="button">Перемешать</button>
+      </div>
+    </div>
+
+    <!-- TEST -->
+    <div class="panel" id="panel-test">
+      <div id="quiz"></div>
+    </div>
+  </div>
+
+  <script>
+(function () {
+  var cards = [
+    ["Кто создал первый успешно испытанный на рельсах паровоз (1804 год)?", "Ричард Тревитик. Паровоз назывался Pen-y-Darren и предназначался для перевозки железа в Уэльсе."],
+    ["Как назывался паровоз «Бленкинсоп» и чем он отличался?", "Создан в 1812 году для перевозки угля. Имел зубчатое колесо и двигался по зубчатой рейке — так пытались избежать пробуксовки."],
+    ["Кто построил первый русский паровоз и как его называли?", "Ефим и Мирон Черепановы (1834 год). Его называли «сухопутным пароходом»."],
+    ["Какой груз и с какой скоростью мог везти паровоз Черепановых?", "Около 3,3 тонны со скоростью до 16 км/ч. Для испытаний построили путь длиной около 850 метров."],
+    ["Какой тепловоз считают одним из первых магистральных в СССР?", "Юэл001 (позже Ээл2), 1924 год, под руководством Юрия Владимировича Ломоносова. Имел дизель и электрическую передачу."],
+    ["Кто показал первый практический электровоз и когда?", "Вернер фон Сименс, 1879 год, промышленная выставка в Берлине. Локомотив шёл со скоростью около 7 км/ч."],
+    ["Что такое электровоз ВЛ19-01?", "Первый советский электровоз отечественной конструкции (1932 год, заводы «Динамо» и Коломенский). Мощность — 2040 кВт, скорость — до 85 км/ч."],
+    ["Где и когда появился первый в мире высокоскоростной поезд?", "Япония, Shinkansen серии 0, 1964 год. Линия Токио — Осака, скорость до 210 км/ч."],
+    ["Что такое TGV?", "Французский высокоскоростной поезд (с 1981 года). Соединял Париж с юго-востоком страны, скорость до 260 км/ч."],
+    ["Когда «Сапсан» начал ходить в России и какая у него скорость?", "С 2009 года, маршрут Москва — Санкт-Петербург, скорость до 250 км/ч. Время в пути — около 3 часов 45 минут."],
+    ["Для чего создана «Ласточка»?", "Скоростной электропоезд для пригородных и междугородних перевозок (с 2013 года). Скорость — до 160 км/ч."],
+    ["Главный минус паровоза и плюс электровоза?", "Паровоз: низкий КПД, много дыма, постоянное обслуживание. Электровоз: высокая мощность, нет выхлопов при работе (но нужна контактная сеть)."]
+  ];
+
+  var qs = [
+    {
+      q: "Кто создал первый успешно испытанный на рельсах паровоз в 1804 году?",
+      o: ["Джордж Стефенсон", "Ричард Тревитик", "Ефим Черепанов", "Вернер фон Сименс"],
+      a: 1,
+      e: "Ричард Тревитик создал паровоз Pen-y-Darren в 1804 году. Это считают годом рождения паровоза."
+    },
+    {
+      q: "Чем отличался паровоз «Бленкинсоп» (1812)?",
+      o: ["Ехал на электричестве", "Имел зубчатое колесо и зубчатую рейку", "Был первым русским паровозом", "Развивал скорость 200 км/ч"],
+      a: 1,
+      e: "Тогда считали, что гладкие колёса не справятся с тяжёлым составом, поэтому сделали зубчатую передачу."
+    },
+    {
+      q: "Кто построил первый русский паровоз?",
+      o: ["Стефенсон", "Ломоносов", "Ефим и Мирон Черепановы", "Сименс"],
+      a: 2,
+      e: "Черепановы построили «сухопутный пароход» в 1834 году на Выйском заводе в Нижнем Тагиле."
+    },
+    {
+      q: "Какой груз мог везти паровоз Черепановых?",
+      o: ["Около 3,3 тонны", "Около 50 тонн", "Около 100 тонн", "Только пассажиров"],
+      a: 0,
+      e: "Паровоз тянул состав около 3,3 тонны со скоростью до 16 км/ч."
+    },
+    {
+      q: "Какой тепловоз считают одним из первых магистральных в СССР?",
+      o: ["ТЭП70", "ВЛ10", "Юэл001 (Ээл2)", "«Сапсан»"],
+      a: 2,
+      e: "Юэл001 построили в 1924 году под руководством Ю. В. Ломоносова; позже он получил обозначение Ээл2."
+    },
+    {
+      q: "Кто представил первый практический электровоз в 1879 году?",
+      o: ["Рудольф Дизель", "Вернер фон Сименс", "Юрий Ломоносов", "Джордж Стефенсон"],
+      a: 1,
+      e: "Сименс показал небольшой электровоз на выставке в Берлине: скорость около 7 км/ч, питание от третьего рельса."
+    },
+    {
+      q: "Что верно про электровоз ВЛ19-01?",
+      o: ["Это первый советский электровоз отечественной конструкции (1932)", "Это японский скоростной поезд", "Это паровоз Черепановых", "Это французский TGV"],
+      a: 0,
+      e: "ВЛ19-01 построен в 1932 году на заводах «Динамо» и Коломенском. Мощность — 2040 кВт."
+    },
+    {
+      q: "Где открылась первая в мире высокоскоростная линия?",
+      o: ["Франция, 1981", "Германия, 1936", "Китай, 2008", "Япония, 1964"],
+      a: 3,
+      e: "Shinkansen серии 0 начал ходить между Токио и Осакой 1 октября 1964 года со скоростью до 210 км/ч."
+    },
+    {
+      q: "Что такое TGV?",
+      o: ["Советский тепловоз", "Французский высокоскоростной поезд", "Немецкий паровоз", "Японский электровоз"],
+      a: 1,
+      e: "TGV (Train à Grande Vitesse) курсирует во Франции с 1981 года, скорость до 260 км/ч."
+    },
+    {
+      q: "Когда «Сапсан» начал регулярные рейсы в России?",
+      o: ["В 1991 году", "В конце 2009 года", "В 2017 году", "В 1964 году"],
+      a: 1,
+      e: "«Сапсан» соединил Москву и Санкт-Петербург в 2009 году. Скорость — до 250 км/ч."
+    },
+    {
+      q: "Для каких перевозок создана «Ласточка»?",
+      o: ["Только грузовых", "Пригородных и междугородних", "Только международных", "Только маневровых"],
+      a: 1,
+      e: "«Ласточка» (с 2013 года) — скоростной электропоезд для пригорода и междугородних линий, до 160 км/ч."
+    },
+    {
+      q: "Главный недостаток электровоза по сравнению с тепловозом?",
+      o: ["Большие выбросы дыма", "Нужна контактная сеть и подстанции", "Он не может возить грузы", "Слишком слабая мощность"],
+      a: 1,
+      e: "Электровоз берёт ток из сети, поэтому линию нужно электрифицировать — это дорого, но даёт мощность и экологичность."
+    }
+  ];
+
+  /* Tabs */
+  var tabCards = document.getElementById('tab-cards');
+  var tabTest = document.getElementById('tab-test');
+  var panelCards = document.getElementById('panel-cards');
+  var panelTest = document.getElementById('panel-test');
+
+  tabCards.onclick = function () {
+    tabCards.classList.add('active');
+    tabTest.classList.remove('active');
+    panelCards.classList.add('active');
+    panelTest.classList.remove('active');
+  };
+  tabTest.onclick = function () {
+    tabTest.classList.add('active');
+    tabCards.classList.remove('active');
+    panelTest.classList.add('active');
+    panelCards.classList.remove('active');
+    if (!quizStarted) { qi = 0; score = 0; renderQuiz(); quizStarted = true; }
+  };
+
+  /* Cards logic */
+  var order = cards.map(function (_, i) { return i; });
+  var pos = 0;
+  var cardEl = document.getElementById('card');
+  var front = document.getElementById('card-front');
+  var back = document.getElementById('card-back');
+  var cnt = document.getElementById('cnt');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+
+  function showCard() {
+    var c = cards[order[pos]];
+    front.textContent = c[0];
+    back.textContent = c[1];
+    cardEl.classList.remove('on');
+    cnt.textContent = (pos + 1) + ' / ' + cards.length;
+    prev.disabled = pos === 0;
+    next.disabled = pos === cards.length - 1;
+  }
+
+  cardEl.onclick = function () { cardEl.classList.toggle('on'); };
+  cardEl.onkeydown = function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      cardEl.classList.toggle('on');
+    }
+  };
+  prev.onclick = function () { if (pos > 0) { pos--; showCard(); } };
+  next.onclick = function () { if (pos < cards.length - 1) { pos++; showCard(); } };
+  document.getElementById('shuf').onclick = function () {
+    for (var i = order.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = order[i]; order[i] = order[j]; order[j] = t;
+    }
+    pos = 0;
+    showCard();
+  };
+  showCard();
+
+  /* Quiz logic */
+  var qi = 0, score = 0, locked = false, quizStarted = false;
+  var quizBox = document.getElementById('quiz');
+
+  function renderQuiz() {
+    quizBox.innerHTML = '';
+    if (qi >= qs.length) {
+      var pct = Math.round(score / qs.length * 100);
+      var msg = score >= 10
+        ? 'Отлично! Ты хорошо запомнил материал лонгрида.'
+        : score >= 7
+          ? 'Хороший результат. Загляни в карточки, чтобы повторить слабые места.'
+          : 'Стоит ещё раз прочитать лонгрид и пройти карточки.';
+      quizBox.innerHTML =
+        '<div class="res">' + score + ' / ' + qs.length + '</div>' +
+        '<p class="res-msg">' + msg + '</p>';
+      var b = document.createElement('button');
+      b.className = 'btn main';
+      b.textContent = 'Пройти ещё раз';
+      b.onclick = function () { qi = 0; score = 0; renderQuiz(); };
+      quizBox.appendChild(b);
+      return;
+    }
+
+    var q = qs[qi];
+    locked = false;
+
+    var bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.innerHTML = '<i style="width:' + (qi / qs.length * 100) + '%"></i>';
+    quizBox.appendChild(bar);
+
+    var title = document.createElement('p');
+    title.className = 'q-title';
+    title.textContent = q.q;
+    quizBox.appendChild(title);
+
+    var opts = document.createElement('div');
+    opts.className = 'opts';
+
+    var explain = document.createElement('div');
+    explain.className = 'explain';
+    explain.textContent = q.e;
+
+    var nextWrap = document.createElement('div');
+    nextWrap.className = 'next-wrap';
+    var nextBtn = document.createElement('button');
+    nextBtn.className = 'btn main';
+    nextBtn.textContent = qi === qs.length - 1 ? 'Результат' : 'Дальше';
+    nextBtn.onclick = function () { qi++; renderQuiz(); };
+    nextWrap.appendChild(nextBtn);
+
+    q.o.forEach(function (text, i) {
+      var btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = text;
+      btn.onclick = function () {
+        if (locked) return;
+        locked = true;
+        var buttons = opts.querySelectorAll('.opt');
+        buttons.forEach(function (b) { b.disabled = true; });
+        if (i === q.a) {
+          btn.classList.add('correct');
+          score++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[q.a].classList.add('correct');
+        }
+        explain.classList.add('show');
+        nextWrap.classList.add('show');
+      };
+      opts.appendChild(btn);
+    });
+
+    quizBox.appendChild(opts);
+    quizBox.appendChild(explain);
+    quizBox.appendChild(nextWrap);
+  }
+})();
+  </script>
+</body>
+</html>
